@@ -2,7 +2,7 @@
 /* ===== 공통 도구 ===== */
 const KEY = 'mylife.v1';
 const appName = () => (S.settings.name ? S.settings.name + '라이프' : '마이라이프');
-const VER = '1.0'; // 올릴 때마다 바꾼다: 폰에 새 버전이 떴는지 메뉴에서 확인하는 용도
+const VER = '1.1'; // 올릴 때마다 바꾼다: 폰에 새 버전이 떴는지 메뉴에서 확인하는 용도
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -54,7 +54,8 @@ function defaults() {
       T('N', '야간', '야', '#4f46e5', '23:00', '07:00', 60, false), T('T', '당직', '당', '#ffd400', '09:00', '09:00', 120, false),
       T('B', '비번', '비', '#e5484d', '00:00', '00:00', 0, true), T('O', '휴무', '휴', '#e5484d', '00:00', '00:00', 0, true),
     ],
-    calendars: WHOS.map(newCal), // 태원, 예린 각자의 근무표
+    calendars: WHOS.map(id => id === 'tw' ? { ...newCal(id), pattern: { seq: ['D', 'D', 'D', 'D', 'D', 'O', 'O'], start: '2020-01-06', startIndex: 0 } } : newCal(id)), // 처음에는 주간을 월~금 근무, 토·일 휴무로 채워 둔다 (2020-01-06 은 월요일)
+    // // 태원, 예린 각자의 근무표
     uiVer: 1,
     days: { tw: {}, yr: {} }, // 사람별 · 날짜별: { ot:{종류:시간}, leave:근태id, sticker, extra:[{id,name,amount}] }
     memos: [],       // { id,who(tw|yr|all),date,text,color,url,todo,done:{날짜:true},label,allDay,start,end,alarm,repeat:{kind,ids,dows} }
