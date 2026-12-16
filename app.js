@@ -2,7 +2,7 @@
 /* ===== 공통 도구 ===== */
 const KEY = 'mylife.v1';
 const appName = () => (S.settings.name ? S.settings.name + '라이프' : '마이라이프');
-const VER = '1.1'; // 올릴 때마다 바꾼다: 폰에 새 버전이 떴는지 메뉴에서 확인하는 용도
+const VER = '1.2'; // 올릴 때마다 바꾼다: 폰에 새 버전이 떴는지 메뉴에서 확인하는 용도
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -50,18 +50,18 @@ function defaults() {
   const T = (id, name, short, color, start, end, breakMin, off) => ({ id, name, short, color, start, end, breakMin, off, plain: !!off, hidden: false, wage: '', allow: '', daily: '' });
   return {
     types: [
-      T('D', '주간', '주', '#f59e0b', '07:00', '15:00', 60, false), T('E', '오후', '오', '#10b981', '15:00', '23:00', 60, false),
+      T('D', '주간', '주', '#f59e0b', '08:30', '17:30', 60, false), T('E', '오후', '오', '#10b981', '15:00', '23:00', 60, false),
       T('N', '야간', '야', '#4f46e5', '23:00', '07:00', 60, false), T('T', '당직', '당', '#ffd400', '09:00', '09:00', 120, false),
       T('B', '비번', '비', '#e5484d', '00:00', '00:00', 0, true), T('O', '휴무', '휴', '#e5484d', '00:00', '00:00', 0, true),
     ],
     calendars: WHOS.map(id => id === 'tw' ? { ...newCal(id), pattern: { seq: ['D', 'D', 'D', 'D', 'D', 'O', 'O'], start: '2020-01-06', startIndex: 0 } } : newCal(id)), // 처음에는 주간을 월~금 근무, 토·일 휴무로 채워 둔다 (2020-01-06 은 월요일)
     // // 태원, 예린 각자의 근무표
-    uiVer: 1,
+    uiVer: 2,
     days: { tw: {}, yr: {} }, // 사람별 · 날짜별: { ot:{종류:시간}, leave:근태id, sticker, extra:[{id,name,amount}] }
     memos: [],       // { id,who(tw|yr|all),date,text,color,url,todo,done:{날짜:true},label,allDay,start,end,alarm,repeat:{kind,ids,dows} }
     monthMemo: {},   // 'YYYY-MM' -> 글
     alarms: [],      // { id,time,on,shiftIds,dows,cond,day,memo }
-    leaveTypes: [{ id: 'L1', name: '연차', days: 1, paid: true }, { id: 'L2', name: '반차', days: 0.5, paid: true }, { id: 'L3', name: '병가', days: 0, paid: false }],
+    leaveTypes: [{ id: 'L1', name: '연차', days: 1, paid: true }, { id: 'L2', name: '반차', days: 0.5, paid: true }, { id: 'L4', name: '반반차', days: 0.25, paid: true }, { id: 'L3', name: '병가', days: 0, paid: false }],
     otTypes: [{ id: 'ot1', name: '오버타임 1', rate: 1.5 }, { id: 'ot2', name: '오버타임 2', rate: 2 }],
     items: [],       // 장보기·할 일: { id,list(shop|todo),who,text,done(끝낸 때, 아니면 0),at }
     meals: [],       // 함께 먹은 것: { id,date,text(한 줄 메모),img(사진 판 번호, 없으면 0),at }
@@ -103,6 +103,11 @@ function load() {
         const [a, b] = s.calendars, has = c => !!(c.pattern || (c.pushes || []).length || Object.keys(c.overrides || {}).length);
         if (has(b)) { if (!has(a)) Object.assign(a, { pattern: b.pattern, pushes: b.pushes, overrides: b.overrides }); Object.assign(b, { pattern: null, pushes: [], overrides: {} }); }
         if (Object.keys(s.days.yr).length) { s.days.tw = { ...s.days.yr, ...s.days.tw }; s.days.yr = {}; }
+      }
+      if ((s.uiVer || 0) < 2) { // 근태 종류에 반반차(0.25일)를 한 번 넣어 준다
+        if (Array.isArray(s.leaveTypes) && !s.leaveTypes.some(x => x.id === 'L4' || x.name === '반반차')) { const i = s.leaveTypes.findIndex(x => x.id === 'L2'); s.leaveTypes.splice(i < 0 ? s.leaveTypes.length : i + 1, 0, { id: 'L4', name: '반반차', days: 0.25, paid: true }); }
+        { const t = s.types.find(x => x.id === 'D'); if (t && t.start === '07:00' && t.end === '15:00') { t.start = '08:30'; t.end = '17:30'; } } // 손대지 않은 주간 시간을 새 기본값으로
+        s.uiVer = 2;
       }
       return { ...d, ...s, settings: { ...d.settings, ...s.settings } }; }
   } catch (e) { /* 손상된 데이터는 기본값으로 */ }
